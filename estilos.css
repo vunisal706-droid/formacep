@@ -101,3 +101,7 @@ main:focus-visible{outline:0}
 .vid-m button:hover i{transform:scale(1.08)}
 .vid-m button:focus-visible{outline:4px solid #FF8A3D;outline-offset:-4px}
 @media(max-width:760px){.vid{grid-template-columns:1fr;gap:14px}}
+
+/* Punto de partida */
+.grupo{border-top:1px solid #DCE6EC;padding-top:16px;margin-top:6px}.grupo h3{margin:0}.grupo p{margin:2px 0 0}
+.docb{margin-top:10px;border:1px solid #DCE6EC;border-radius:12px;padding:10px 14px;background:#fff}.docb summary{overflow-wrap:anywhere}

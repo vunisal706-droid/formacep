@@ -100,6 +100,8 @@ function proyecto(P, N) {
    const p = ia.partida || {};
    B.push({t: "card", c: col(0), titulo: "Mejora que se quiere conseguir", ...V("partida.mejora", p.mejora)});
    parrafos("partida.texto", p.texto);
+   if (arr(p.evidencias).length) { B.push({t: "h3", x: "Qué dicen los datos"}); B.push({t: "table", w: [68, 32], c: "#1B2A4A", head: ["Resultado", "Fuente"], rows: arr(p.evidencias).map((x, i) => [V(`partida.evidencias.${i}.dato`, x.dato), V(`partida.evidencias.${i}.fuente`, x.fuente)])}); }
+   if (arr(p.necesidades).length) { B.push({t: "h3", x: "Qué necesita el profesorado"}); B.push({t: "ul", items: arr(p.necesidades).map((x, i) => V("partida.necesidades." + i, x))}); }
    if (arr(p.proyectoEducativo).length) { B.push({t: "h3", x: "Partes del Plan de Centro en las que se interviene"}); B.push({t: "ul", items: arr(p.proyectoEducativo).map((x, i) => V("partida.proyectoEducativo." + i, x))}); }
   },
   finalidad() {

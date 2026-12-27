@@ -1,6 +1,6 @@
 (function () {
 "use strict";
-const VERSION = "1.3", NOVEDAD = "ya puedes ver el vídeo de cómo se usa, en Inicio.";   // al cambiar la app: subir VERSION y escribir aquí la última novedad, en una frase
+const VERSION = "1.4", NOVEDAD = "el punto de partida pide más datos y admite vuestros documentos en PDF o Word.";   // al cambiar la app: subir VERSION y escribir aquí la última novedad, en una frase
 const {esc, arr, hay, TEMAS} = window.Doc, IA = window.IA, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const CLAVE = "formacep-v1", HOY = () => new Date();
 
@@ -75,7 +75,7 @@ function vInicio() {
  return `<section class="hero"><div><h1>Del plan de mejora al aula</h1><p>Pega las propuestas de mejora de tu centro y saca un proyecto de formación bien escrito, en Word y en PDF. Después te acompaña hasta la memoria.</p>
  <div class="fila"><button class="b pr" data-a="empezar">Crear un proyecto</button><button class="b" data-a="ejemplo" data-m="fc">Ver un ejemplo</button></div></div><div aria-hidden="true">${window.Doc.motivo("general")}</div></section>
  ${l.length ? `<section class="c"><h2>Tus proyectos</h2><p class="mu pq">Están guardados solo en este navegador. Descarga una copia si vas a cambiar de ordenador.</p><div class="roll"><table class="tb"><tbody>${l.map(p => `<tr><td><b>${esc(p.titulo || (p.ia || {}).titulo || "Proyecto sin título")}</b><br><span class="mu pq">${p.modalidad ? NOM[p.modalidad] : "Sin modalidad"} · ${esc(p.curso)}${p.centro && p.centro.nombre ? " · " + esc(p.centro.nombre) : ""}</span></td><td><div class="fila" style="justify-content:flex-end"><button class="b ch pr" data-a="abrir" data-id="${p.id}">Abrir</button><button class="b ch" data-a="copiaP" data-id="${p.id}">Descargar copia</button><button class="b ch ro" data-a="borrar" data-id="${p.id}">Borrar</button></div></td></tr>`).join("")}</tbody></table></div></section>` : ""}
- <section class="g3"><div class="c"><h3>1. Cuenta lo esencial</h3><p class="mu">Las propuestas de mejora, qué queréis hacer y cuántas personas sois.</p></div><div class="c"><h3>2. La IA lo redacta</h3><p class="mu">La app prepara el encargo. Lo copias en Gemini y pegas la respuesta.</p></div><div class="c"><h3>3. Corrige y descarga</h3><p class="mu">Cambias cualquier frase sobre el documento y te lo llevas en Word y en PDF.</p></div></section>
+ <section class="g3"><div class="c"><h3>1. Cuenta lo esencial</h3><p class="mu">Las propuestas de mejora, los resultados, qué necesita el profesorado y vuestros documentos.</p></div><div class="c"><h3>2. La IA lo redacta</h3><p class="mu">La app prepara el encargo. Lo copias en Gemini y pegas la respuesta.</p></div><div class="c"><h3>3. Corrige y descarga</h3><p class="mu">Cambias cualquier frase sobre el documento y te lo llevas en Word y en PDF.</p></div></section>
  ${vVideo("Cómo se usa, en 3 minutos", "Un recorrido por la app: la parte de la asesoría y la de los centros.", 0)}
  ${V.trae ? `<section class="c" style="margin-top:18px"><h2>Traer un proyecto de Gemini</h2><p class="mu">Es para quien usa la skill o el Gem de Formacep. Copia el bloque que te da al final.</p>${pegar("respG", "Pega aquí el bloque")}<div class="fila" style="margin-top:10px"><button class="b pr" data-a="leeTrae">Montar el proyecto</button></div><div id="errG" role="alert"></div></section>` : ""}<p style="margin-top:18px"><button class="b li" data-a="trae" aria-expanded="${!!V.trae}">Traer un proyecto de Gemini</button><button class="b li" data-a="importar">Abrir una copia guardada</button><button class="b li" data-a="ejemplo" data-m="gt">Ver un ejemplo de Grupo de Trabajo</button></p>`;
 }
@@ -110,16 +110,37 @@ function p2(p) {
  ${p.continuidad ? campo("codigoOrigen", "Código de la actividad anterior", {w: 3}) + campo("balance", "¿Qué se consiguió y qué quedó pendiente?", {t: "area", f: 3}) : ""}
  ${campo("nombres", "Nombres de participantes, uno por línea (opcional)", {t: "area", f: 3, ay: "Rellenan la tabla de compromisos del documento. No se envían a la IA. No escribas DNI: se completan en Séneca."})}</div>${nav(2)}</div>`;
 }
+const LARGO = 30000;   // a partir de aquí el encargo puede no caber entero en el chat
+function docsBase(p) {
+ const l = arr(p.docs), tot = l.reduce((a, d) => a + d.x.length, 0);
+ return `<div class="k"><span class="l" style="font-weight:600">Vuestros documentos (lo más útil)</span><p class="ay">Memoria de autoevaluación, Plan de Mejora, informe de resultados… La app saca el texto y la IA lo usa para no inventar.</p>
+ <div class="suelta" data-suelta="base"><p>Arrastra aquí los PDF o Word</p><button class="b" data-a="fichBase">Elegir archivos</button></div>
+ ${l.map((d, i) => `<details class="docb"><summary>${esc(d.n)} <span class="mu pq">(${d.x.length.toLocaleString("es-ES")} caracteres)</span></summary><p class="mu pq">Borra los nombres de personas y lo que no tenga que ver con la formación. Los DNI, correos y teléfonos ya se han quitado.</p><textarea rows="8" data-doc="${i}" aria-label="Texto de ${esc(d.n)}">${esc(d.x)}</textarea><button class="b li ch" data-a="quitaDoc" data-i="${i}">Quitar este documento</button></details>`).join("")}
+ ${l.length ? `<div class="nt av"><p><b>Antes de seguir, abre cada documento y borra los nombres.</b>${tot > LARGO ? ` Además, son ${tot.toLocaleString("es-ES")} caracteres: si Gemini no acepta el encargo entero, deja solo las partes que importan.` : ""}</p></div>` : ""}</div>`;
+}
 function p3(p) {
- const gt = p.modalidad === "gt";
- return `<div class="c"><h2>¿De qué propuesta de mejora nace?</h2><div class="campos">
- ${campo("mejoras", "Propuestas de mejora de vuestra autoevaluación", {t: "area", f: 6, ay: "Pégalas tal cual, todas o las que tengan que ver con la formación. Los DNI, correos y teléfonos se quitan solos antes de ir a la IA.", ph: "Ejemplo: Mejorar la comprensión lectora en 3.º y 4.º…"})}
- ${campo("datos", "¿Qué datos lo apoyan? (opcional)", {t: "area", f: 3, ay: "Resultados, indicadores homologados, encuestas… Sin nombres del alumnado."})}
- ${campo("idea", gt ? "¿Qué queréis probar o crear?" : "¿Qué queréis hacer? (opcional)", {t: "area", f: 3, ay: "Si no lo tenéis claro, déjalo en blanco y la IA propondrá una línea de trabajo."})}
+ const gt = p.modalidad === "gt", h = (t, d) => `<div class="k grupo"><h3>${t}</h3><p class="mu pq">${d}</p></div>`;
+ return `<div class="c"><h2>¿De qué nace el proyecto?</h2><p class="mu">Todo es opcional, pero cuanto más cuentes aquí, menos genérico saldrá. Si algo ya está en los documentos, no hace falta repetirlo.</p><div class="campos">
+ ${docsBase(p)}
+ ${h("1. Por qué hace falta", "La norma pide que nazca de la autoevaluación. Los datos y las necesidades del profesorado le dan fuerza.")}
+ ${campo("mejoras", "Propuestas de mejora de vuestra autoevaluación", {t: "area", f: 5, ay: "Pégalas tal cual, todas o las que tengan que ver con la formación. Los DNI, correos y teléfonos se quitan solos antes de ir a la IA.", ph: "Ejemplo: Mejorar la comprensión lectora en 3.º y 4.º…"})}
+ ${campo("datos", "¿Qué resultados lo demuestran?", {t: "area", f: 3, ay: "Mejor con cifras: evaluaciones, pruebas externas, indicadores homologados. Sin nombres del alumnado.", ph: "Ejemplo: en 4.º, el 38 % no supera la comprensión lectora; el curso anterior era el 30 %"})}
+ ${campo("necesidades", gt ? "¿Qué necesitáis aprender?" : "¿Qué necesita el profesorado?", {t: "area", f: 3, ay: "En qué hay inseguridad, qué formación se pide y cómo lo sabéis: encuesta, claustro, ciclos…", ph: "Ejemplo: en la encuesta, 14 de 20 docentes piden ver sesiones reales de lectura en el aula"})}
+ ${h("2. De dónde partís", "Evita proponer lo que ya se probó y aprovecha lo que ya funciona.")}
+ ${campo("probado", "¿Qué se ha hecho ya y qué pasó?", {t: "area", f: 3, w: 3, ph: "Qué se probó, qué funcionó y por qué no fue suficiente"})}${campo("contamos", "¿Con qué contáis?", {t: "area", f: 3, w: 3, ph: "Docentes que ya lo hacen, materiales, espacios, programas…"})}
+ ${campo("centro.contexto", "Vuestro centro y vuestro alumnado", {t: "area", f: 2, ph: "Tamaño, entorno, programas, características generales de los grupos"})}
+ ${h("3. Qué queréis hacer", "Si no lo tenéis claro, dejadlo en blanco y la IA propondrá una línea de trabajo.")}
+ ${campo("idea", gt ? "¿Qué queréis probar o crear?" : "¿Qué queréis hacer?", {t: "area", f: 3})}
  ${campo("cursosGrupos", "Cursos y grupos en los que se aplicará", {w: 3, ph: "De Infantil a 6.º"})}${campo("titulo", "Título (opcional)", {w: 3, ay: "", ph: "La IA propone uno si no lo tenéis"})}
  <div class="k"><span class="l" style="font-weight:600">Tema: decide la portada y los colores</span><div class="temas" style="margin-top:8px">${Object.keys(TEMAS).map(k => `<button data-tema="${k}" aria-pressed="${p.tema === k}">${window.Doc.motivo(k)}${esc(TEMAS[k].n)}</button>`).join("")}</div></div></div>
- <details style="margin-top:16px"><summary>Más detalles</summary><div class="campos">${campo("herramienta", "Espacio de trabajo común", {w: 3, ph: "Colabor@, Classroom, Drive…"})}${campo("difusion", "Dónde lo vais a difundir", {w: 3, ph: "Web, redes del centro…"})}${campo("ponentes", "Formación externa que queréis pedir", {ph: "Tema y horas"})}${campo("centro.contexto", "Algo del centro que ayude a entenderlo", {t: "area", f: 2, ph: "Tamaño, entorno, programas…"})}${campo("otros", "Otras indicaciones para la IA", {t: "area", f: 2})}${sw("mrcdd", "Añadir el apartado de competencia digital docente", "Lo piden algunos CEP en su guion.")}</div></details>${nav(3)}</div>`;
+ <details style="margin-top:16px"><summary>Más detalles</summary><div class="campos">${campo("herramienta", "Espacio de trabajo común", {w: 3, ph: "Colabor@, Classroom, Drive…"})}${campo("difusion", "Dónde lo vais a difundir", {w: 3, ph: "Web, redes del centro…"})}${campo("ponentes", "Formación externa que queréis pedir", {ph: "Tema y horas"})}${campo("otros", "Otras indicaciones para la IA", {t: "area", f: 2})}${sw("mrcdd", "Añadir el apartado de competencia digital docente", "Lo piden algunos CEP en su guion.")}</div></details>${nav(3)}</div>`;
 }
+/* Lo que hace sólido el punto de partida. Con documentos, puede estar dentro de ellos. */
+function solidez(p) {
+ const d = arr(p.docs).some(x => hay(x.x)), n = /\d/.test(p.datos || ""), en = "Puede estar en los documentos: compruébalo.";
+ return [["Propuestas de mejora", hay(p.mejoras), d, "Pega las de vuestra autoevaluación: la norma pide partir de ahí."], ["Resultados con cifras", n, d, hay(p.datos) ? "Hay resultados, pero ninguna cifra: sin ella no se podrá comparar al final." : "Sin datos, el proyecto saldrá con huecos por completar."], [p.modalidad === "gt" ? "Lo que necesitáis aprender" : "Necesidades del profesorado", hay(p.necesidades), d, "Es un proyecto de formación: conviene decir qué necesita aprender el profesorado."], ["Lo que ya se ha probado", hay(p.probado) || (p.continuidad && hay(p.balance)), d, "Ayuda a no repetir lo que no funcionó."], ["Recursos y contexto", hay(p.contamos) || hay((p.centro || {}).contexto), d, "Así las actuaciones encajan con lo que tenéis."]].map(x => ({q: x[0], e: x[1] ? "ok" : x[2] ? "doc" : "no", t: x[1] ? "" : x[2] ? en : x[3]}));
+}
+const cajaSol = p => { const l = solidez(p), k = l.filter(x => x.e === "ok").length; return `<div class="c"><div class="fila sep"><h2>Vuestro punto de partida</h2><span class="chip ${k === l.length ? "ok" : ""}">${k} de ${l.length}</span></div><p class="mu pq">Es solo una ayuda: puedes seguir igualmente.</p><ul class="req">${l.map(x => `<li class="${x.e === "ok" ? "" : "v"}"><b>${x.e === "ok" ? "Está" : x.e === "doc" ? "Mira" : "Falta"}</b><span>${esc(x.q)}${x.t ? `. <span class="mu">${esc(x.t)}</span>` : ""}</span></li>`).join("")}</ul>${k < l.length ? '<p style="margin-top:10px"><button class="b ch" data-paso="3">Completar el punto de partida</button></p>' : ""}</div>`; };
 function requisitos(p) {
  const n = N(p.modalidad), d = n.datos, v = k => (d[k] || {}).v, l = [], pon = (ok, t) => l.push({ok, t}), gt = p.modalidad === "gt", np = +p.nPart, h = +p.horas, hc = +p.horasCoord;
  if (n.curso !== p.curso) pon(0, `Los requisitos son del curso ${n.curso} y el proyecto es del ${p.curso}. Comprueba si hay instrucciones nuevas.`);
@@ -137,9 +158,10 @@ function requisitos(p) {
 }
 const cajaReq = p => { const l = requisitos(p), n = N(p.modalidad); return `<div class="c"><h2>Requisitos</h2><p class="mu pq">Son solo avisos: puedes seguir y descargar el proyecto igualmente. Según las instrucciones del curso ${esc(n.curso)}.</p><ul class="req">${l.map(x => `<li class="${x.ok ? "" : "v"}"><b>${x.ok ? "Bien" : "Ojo"}</b><span>${esc(x.t)}</span></li>`).join("")}</ul></div>`; };
 function p4(p) {
- const n = IA.limpia([p.mejoras, p.datos, p.idea, p.otros, p.balance].join("\n")).n;
+ const n = IA.limpia([p.mejoras, p.datos, p.necesidades, p.probado, p.contamos, (p.centro || {}).contexto, p.idea, p.otros, p.balance].join("\n")).n, enc = IA.proyecto(p, N(p.modalidad));
  return `${n ? `<div class="nt av"><p>He encontrado ${n} ${n === 1 ? "dato personal" : "datos personales"} (DNI, correos o teléfonos) en lo que has pegado. No irán en el encargo. Revisa tú que tampoco haya nombres.</p></div>` : ""}
- <div class="c"><div class="num2"><i>1</i><div><h2>Copia el encargo</h2><p class="mu">Lleva vuestros datos, lo que pide la norma y las instrucciones para que el proyecto no salga genérico.</p><div class="fila"><button class="b pr" data-a="copiaEnc">Copiar el encargo</button><a class="b" href="https://gemini.google.com/app" target="_blank" rel="noopener">Abrir Gemini</a></div><details><summary>Ver el encargo</summary><textarea readonly rows="12" aria-label="Encargo para la IA">${esc(IA.proyecto(p, N(p.modalidad)))}</textarea></details></div></div>
+ ${cajaSol(p)}
+ <div class="c"><div class="num2"><i>1</i><div><h2>Copia el encargo</h2><p class="mu">Lleva vuestros datos, lo que pide la norma y las instrucciones para que el proyecto no salga genérico.</p><div class="fila"><button class="b pr" data-a="copiaEnc">Copiar el encargo</button><a class="b" href="https://gemini.google.com/app" target="_blank" rel="noopener">Abrir Gemini</a></div><details><summary>Ver el encargo</summary><textarea readonly rows="12" aria-label="Encargo para la IA">${esc(enc)}</textarea></details>${enc.length > LARGO ? `<p class="mu pq">El encargo tiene ${enc.length.toLocaleString("es-ES")} caracteres. Si Gemini no lo acepta entero, recorta los documentos en el paso 3.</p>` : ""}</div></div>
  <hr class="sep-field"><div class="num2"><i>2</i><div><h2>Pégalo en Gemini y espera</h2><p class="mu">Usa un chat nuevo y tu cuenta g.educaand. Si puedes elegir modelo, el que razona más. Al terminar, copia la respuesta con el botón de copiar del recuadro de código.</p></div></div>
  <hr class="sep-field"><div class="num2"><i>3</i><div><h2>Trae la respuesta</h2>${pegar("resp")}<div class="fila" style="margin-top:10px"><button class="b pr" data-a="leeProy">Montar el proyecto</button><button class="b li" data-a="aMano">Prefiero escribirlo a mano</button></div><div id="err" role="alert"></div></div></div></div>
  ${cajaReq(p)}<div class="fila sep"><button class="b" data-paso="3">Atrás</button>${p.ia ? '<button class="b pr" data-paso="5">Ver el proyecto</button>' : ""}</div>`;
@@ -292,6 +314,7 @@ async function recibe(f, que) {
  toast("Leyendo el archivo…");
  try {
   if (que === "norma") { const p = await leePDF(f); docNorma = {nombre: f.name, pags: p.join("").trim().length > 400 ? p : null}; propuesta = null; }
+  else if (que === "base") { const p = P(); if (!p) return; const t = es ? (await leePDF(f)).join("\n") : await leeWord(f); if (t.trim().length < 100) return toast(`«${f.name}» no tiene texto que se pueda leer. Quizá está escaneado.`, 1); const l = IA.limpia(t), x = l.t.replace(/\n{3,}/g, "\n\n").trim(), MAX = 80000; p.docs = arr(p.docs); p.docs.push({n: f.name.slice(0, 90), x: x.slice(0, MAX)}); guarda(); toast(x.length > MAX ? `«${f.name}» es muy largo: solo he cogido el principio. Pega aparte lo que falte.` : l.n ? `«${f.name}»: leído. Se han quitado ${l.n} datos personales.` : `«${f.name}»: leído.`, x.length > MAX ? 1 : 0); }
   else { const t = es ? (await leePDF(f)).join("\n") : await leeWord(f); if (t.trim().length < 100) return toast("Ese archivo no tiene texto que se pueda leer. Quizá está escaneado.", 1); const l = IA.limpia(t); V.txtRev = l.t; toast(l.n ? `Leído. Se han quitado ${l.n} datos personales.` : "Leído."); }
   pinta(1);
  } catch (e) { toast(/password/i.test(e.name + e.message) ? "El PDF tiene contraseña." : "No he podido leer ese archivo.", 1); }
@@ -312,10 +335,10 @@ function recupera(j) {
  const n = {...nuevo(q.modalidad), ...q, id: nuevo().id, mod: Date.now()}, T = v => v == null || typeof v === "object" ? "" : String(v);
  if (!/^\d{4}\/\d{4}$/.test(q.curso)) n.curso = cursoDe(HOY()); if (!TEMAS[n.tema]) n.tema = "general";
  ["nPart", "nClaustro", "horas", "horasCoord"].forEach(k => { if (q[k] != null) n[k] = parseFloat(q[k]) || ""; });
- ["titulo", "cep", "coordinacion", "mejoras", "datos", "idea", "cursosGrupos", "herramienta", "difusion", "ponentes", "otros", "balance", "codigoOrigen", "codigo", "otrosCentros"].forEach(k => { if (q[k] != null) n[k] = Array.isArray(q[k]) ? q[k].map(T).filter(Boolean).join("\n") : T(q[k]); });
+ ["titulo", "cep", "coordinacion", "mejoras", "datos", "necesidades", "probado", "contamos", "idea", "cursosGrupos", "herramienta", "difusion", "ponentes", "otros", "balance", "codigoOrigen", "codigo", "otrosCentros"].forEach(k => { if (q[k] != null) n[k] = Array.isArray(q[k]) ? q[k].map(T).filter(Boolean).join("\n") : T(q[k]); });
  ["claustro", "continuidad", "cualitativa", "mrcdd"].forEach(k => { n[k] = q[k] === true; });
  n.centro = {}; Object.keys(q.centro && typeof q.centro === "object" ? q.centro : {}).forEach(k => { if (/^(nombre|localidad|provincia|codigo|contexto)$/.test(k)) n.centro[k] = T(q.centro[k]); });
- n.ia = q.ia && typeof q.ia === "object" ? IA.normaliza(q.ia) : null; ["estado", "hechos", "seg", "mem"].forEach(k => { if (!n[k] || typeof n[k] !== "object" || Array.isArray(n[k])) n[k] = {}; }); n.actas = arr(q.actas).filter(a => a && typeof a === "object"); n.nombres = arr(q.nombres).map(T).filter(Boolean);
+ n.ia = q.ia && typeof q.ia === "object" ? IA.normaliza(q.ia) : null; ["estado", "hechos", "seg", "mem"].forEach(k => { if (!n[k] || typeof n[k] !== "object" || Array.isArray(n[k])) n[k] = {}; }); n.actas = arr(q.actas).filter(a => a && typeof a === "object"); n.nombres = arr(q.nombres).map(T).filter(Boolean); n.docs = arr(q.docs).filter(d => d && typeof d.x === "string").slice(0, 10).map(d => ({n: T(d.n).slice(0, 90) || "Documento", x: d.x.slice(0, 80000)}));
  S.p[n.id] = n; S.act = n.id; return n;
 }
 const mezcla = (p, txt) => { const r = IA.leer(txt), o = IA.normaliza(r.o); p.ia = {...(p.ia || {}), ...o}; return r.cortado; };
@@ -324,7 +347,8 @@ const A = {
  empezar() { const n = nuevo(); S.p[n.id] = n; S.act = n.id; quiz = {}; guarda(); ir("crear", 1); },
  ejemplo(b) { const e = JSON.parse(JSON.stringify(window.EJEMPLOS[b.dataset.m])), n = {...nuevo(e.modalidad), ...e}; n.titulo = e.titulo; S.p[n.id] = n; S.act = n.id; guarda(); ir("crear", 5); toast("Es un ejemplo: cámbialo sin miedo."); },
  abrir(b) { S.act = b.dataset.id; V.acta = null; guarda(); const p = P(); ir("crear", p.ia ? 5 : p.modalidad ? 2 : 1); },
- copiaP(b) { const p = S.p[b.dataset.id]; baja(new Blob([JSON.stringify({formacep: 1, proyecto: p}, null, 1)], {type: "application/json"}), fichero("Copia " + (p.titulo || (p.ia || {}).titulo || "proyecto"), ".json")); },
+ copiaP(b) { const p = {...S.p[b.dataset.id]}; if (p.ia) delete p.docs;   // con el proyecto ya montado, los documentos del centro no salen en la copia
+  baja(new Blob([JSON.stringify({formacep: 1, proyecto: p}, null, 1)], {type: "application/json"}), fichero("Copia " + (p.titulo || (p.ia || {}).titulo || "proyecto"), ".json")); },
  async borrar(b) { const p = S.p[b.dataset.id]; if (await pregunta("¿Borrar este proyecto?", `Se borra «${p.titulo || (p.ia || {}).titulo || "sin título"}» de este navegador, con sus actas y su memoria. No se puede deshacer.`, "Borrar", 1)) { delete S.p[p.id]; if (S.act === p.id) S.act = null; guardaYa(); pinta(); } },
  async importar() { const f = await elige(".json"); if (!f) return; try { recupera(JSON.parse(await f.text())); guarda(); pinta(); toast("Proyecto recuperado."); } catch (e) { toast("Ese archivo no es una copia de Formacep.", 1); } },
  trae() { V.trae = !V.trae; pinta(1); if (V.trae) $("#respG").focus(); },
@@ -349,6 +373,8 @@ const A = {
  leeActa() { try { const o = IA.leer($("#respA").value).o, a = P().actas[V.acta]; if (!hay(o.actividad)) throw new Error("La respuesta no contiene un acta."); a.actividad = IA.lista(o.actividad).join("\n"); a.acuerdos = IA.lista(o.acuerdos); a.proxima = IA.lista(o.proxima).join("\n"); guarda(); pinta(1); toast("Acta rellenada. Revísala."); } catch (e) { malo("#errA", e); } },
  copiaDoc(b) { const p = P(); encargo(b.dataset.d === "seg" ? IA.seguimiento(p, N(p.modalidad)) : IA.memoria(p, N(p.modalidad))); },
  leeDoc(b) { try { const p = P(), d = b.dataset.d, o = IA.leer($("#respD").value).o, cs = d === "seg" ? CSEG.slice(0, 3) : IA.camposMem(p); let n = 0; p[d] = p[d] || {}; cs.forEach(c => { const l = IA.lista(o[c[0]]); if (l.length) { p[d][c[0]] = l; n++; } }); if (!n) throw new Error("La respuesta no contiene los apartados que esperaba. ¿Has pegado la de otro encargo?"); guarda(); pinta(1); toast("Listo. Revísalo antes de llevarlo a Séneca."); } catch (e) { malo("#errD", e); } },
+ async fichBase() { const f = $("#fich"); f.multiple = true; try { const l = await new Promise(ok => { f.accept = ".pdf,.docx"; f.value = ""; f.onchange = () => ok([...f.files]); f.click(); }); for (const x of l) await recibe(x, "base"); } finally { f.multiple = false; } },
+ quitaDoc(b) { P().docs.splice(+b.dataset.i, 1); guarda(); pinta(1); },
  async fichRev() { recibe(await elige(".pdf,.docx"), "rev"); }, async fichNorma() { recibe(await elige(".pdf"), "norma"); },
  copiaRev() { const l = IA.limpia(V.txtRev); if (l.t.trim().length < 100) return toast("Falta el texto del proyecto.", 1); encargo(IA.revision(N(V.nm), l.t)); },
  leeRev() { try { const o = IA.leer($("#respR").value).o, L = IA.lista; if (!Array.isArray(o.apartados)) throw new Error("La respuesta no contiene una revisión."); revisada = {resumen: L(o.resumen).join(" "), fuertes: L(o.fuertes), prioridades: L(o.prioridades), correo: L(o.correo).join("\n\n"), apartados: o.apartados.filter(a => a && a.apartado).map(a => ({apartado: String(a.apartado), estado: /^bien/i.test(a.estado) ? "bien" : /falta/i.test(a.estado) ? "falta" : "mejorable", comentario: L(a.comentario).join(" ")}))}; pinta(1); $("#rev").scrollIntoView({block: "start"}); } catch (e) { malo("#errR", e); } },
@@ -388,6 +414,7 @@ document.addEventListener("input", e => {
  if (d.c && p) { let v = t.type === "checkbox" ? t.checked : t.type === "number" ? (t.value === "" ? "" : Math.max(0, +t.value)) : t.value; if (/^(nombres)$|acuerdos$/.test(d.c)) v = v.split("\n").map(x => x.trim()).filter(Boolean); set(p, d.c, v); guarda(); if (d.c === "continuidad") pinta(1); }
  else if (d.estn && p) { p.estado = p.estado || {}; p.estado[d.estn] = {...p.estado[d.estn], n: t.value}; guarda(); }
  else if (d.hecho && p) { p.hechos[d.hecho] = t.checked; guarda(); pinta(1); }
+ else if (d.doc && p && p.docs[d.doc]) { p.docs[d.doc].x = t.value; guarda(); }
  else if (t.id === "txtRev") V.txtRev = t.value;
  else if (d.nd && t.value !== "") propuesta.datos[d.nd].v = +t.value;
  else if (d.np && /^\d{1,2}\/\d{1,2}$/.test(t.value)) propuesta.plazos[d.np].f = t.value.split("/").map(x => x.padStart(2, "0")).join("/");
@@ -399,7 +426,7 @@ document.addEventListener("focusin", e => { const t = e.target; if (t.classList 
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("ed")) { e.preventDefault(); e.target.blur(); } });
 document.addEventListener("submit", async e => {
  if (e.target.id === "puerta") { e.preventDefault(); const c = $("#clave"); if (await huella(c.value) === HUELLA) { dentro = true; try { sessionStorage.setItem(CLAVE + "-rincon", HUELLA); } catch (x) { /* nada */ } ir("asesoria"); } else { malo("#errP", new Error("Esa no es la contraseña.")); c.select(); } return; } if (e.target.id !== "login") return; e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; try { await entra($("#lu").value.trim(), $("#lc").value); pinta(1); toast("Has entrado."); } catch (x) { b.disabled = false; malo("#errL", x); } });
-["dragover", "dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { const s = e.target.closest && e.target.closest("[data-suelta]"); if (ev !== "dragleave") e.preventDefault(); if (!s) return; s.classList.toggle("on", ev === "dragover"); if (ev === "drop") recibe(e.dataTransfer.files[0], s.dataset.suelta); }));
+["dragover", "dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { const s = e.target.closest && e.target.closest("[data-suelta]"); if (ev !== "dragleave") e.preventDefault(); if (!s) return; s.classList.toggle("on", ev === "dragover"); if (ev === "drop") { if (s.dataset.suelta === "base") (async l => { for (const f of l) await recibe(f, "base"); })([...e.dataTransfer.files]); else recibe(e.dataTransfer.files[0], s.dataset.suelta); } }));
 
 pinta(); traeNorma();
 if (S.ver && S.ver !== VERSION && NOVEDAD) toast("Novedad: " + NOVEDAD); if (S.ver !== VERSION) { S.ver = VERSION; try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) { /* nada */ } }
