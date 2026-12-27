@@ -1,6 +1,6 @@
 (function () {
 "use strict";
-const VERSION = "1.2", NOVEDAD = "el Rincón de la asesoría explica ahora todo lo que ofrece.";   // al cambiar la app: subir VERSION y escribir aquí la última novedad, en una frase
+const VERSION = "1.3", NOVEDAD = "ya puedes ver el vídeo de cómo se usa, en Inicio.";   // al cambiar la app: subir VERSION y escribir aquí la última novedad, en una frase
 const {esc, arr, hay, TEMAS} = window.Doc, IA = window.IA, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const CLAVE = "formacep-v1", HOY = () => new Date();
 
@@ -65,6 +65,10 @@ const NOM = {fc: "Formación en Centro", gt: "Grupo de Trabajo"};
 const pag = p => p ? ` <span class="mu">(pág. ${p})</span>` : "";
 const pegar = (id, que) => `<label class="l" for="${id}">${que || "Pega aquí la respuesta de Gemini"}</label><textarea id="${id}" rows="5" placeholder="Pulsa aquí y pega (Ctrl + V)"></textarea>`;
 
+/* ================= Vídeo ================= */
+const VIDEO = "IUiQEoQvmk0";   // YouTube no se carga hasta que se pulsa
+const vVideo = (t, d, s) => `<section class="c vid"><div><h2>${t}</h2><p class="mu">${d}</p><p><a class="b li" style="padding-left:0" href="https://youtu.be/${VIDEO}${s ? "?t=" + s : ""}" target="_blank" rel="noopener">Abrirlo en YouTube</a></p></div><div class="vid-m"><button data-a="video" data-s="${s}" aria-label="Reproducir el vídeo: ${t}"><img src="video.jpg" alt="" width="1280" height="720"><i aria-hidden="true"></i></button></div></section>`;
+
 /* ================= Inicio ================= */
 function vInicio() {
  const l = Object.values(S.p).sort((a, b) => b.mod - a.mod);
@@ -72,6 +76,7 @@ function vInicio() {
  <div class="fila"><button class="b pr" data-a="empezar">Crear un proyecto</button><button class="b" data-a="ejemplo" data-m="fc">Ver un ejemplo</button></div></div><div aria-hidden="true">${window.Doc.motivo("general")}</div></section>
  ${l.length ? `<section class="c"><h2>Tus proyectos</h2><p class="mu pq">Están guardados solo en este navegador. Descarga una copia si vas a cambiar de ordenador.</p><div class="roll"><table class="tb"><tbody>${l.map(p => `<tr><td><b>${esc(p.titulo || (p.ia || {}).titulo || "Proyecto sin título")}</b><br><span class="mu pq">${p.modalidad ? NOM[p.modalidad] : "Sin modalidad"} · ${esc(p.curso)}${p.centro && p.centro.nombre ? " · " + esc(p.centro.nombre) : ""}</span></td><td><div class="fila" style="justify-content:flex-end"><button class="b ch pr" data-a="abrir" data-id="${p.id}">Abrir</button><button class="b ch" data-a="copiaP" data-id="${p.id}">Descargar copia</button><button class="b ch ro" data-a="borrar" data-id="${p.id}">Borrar</button></div></td></tr>`).join("")}</tbody></table></div></section>` : ""}
  <section class="g3"><div class="c"><h3>1. Cuenta lo esencial</h3><p class="mu">Las propuestas de mejora, qué queréis hacer y cuántas personas sois.</p></div><div class="c"><h3>2. La IA lo redacta</h3><p class="mu">La app prepara el encargo. Lo copias en Gemini y pegas la respuesta.</p></div><div class="c"><h3>3. Corrige y descarga</h3><p class="mu">Cambias cualquier frase sobre el documento y te lo llevas en Word y en PDF.</p></div></section>
+ ${vVideo("Cómo se usa, en 3 minutos", "Un recorrido por la app: la parte de la asesoría y la de los centros.", 0)}
  ${V.trae ? `<section class="c" style="margin-top:18px"><h2>Traer un proyecto de Gemini</h2><p class="mu">Es para quien usa la skill o el Gem de Formacep. Copia el bloque que te da al final.</p>${pegar("respG", "Pega aquí el bloque")}<div class="fila" style="margin-top:10px"><button class="b pr" data-a="leeTrae">Montar el proyecto</button></div><div id="errG" role="alert"></div></section>` : ""}<p style="margin-top:18px"><button class="b li" data-a="trae" aria-expanded="${!!V.trae}">Traer un proyecto de Gemini</button><button class="b li" data-a="importar">Abrir una copia guardada</button><button class="b li" data-a="ejemplo" data-m="gt">Ver un ejemplo de Grupo de Trabajo</button></p>`;
 }
 
@@ -213,6 +218,7 @@ function vAsesoria() {
 function aQue() {
  const n = N("fc"), g = N("gt"), li = l => `<ul class="lst">${l.map(x => `<li>${x}</li>`).join("")}</ul>`;
  return `<p style="font-size:18px;max-width:42em">Dos ayudas para tu trabajo: una primera lectura de los proyectos que te llegan y la normativa siempre al día para todos los centros.</p>
+ ${vVideo("Míralo en vídeo", "Empieza ya por la parte de la asesoría.", 14)}
  <div class="g2"><div class="c"><h2>Revisar un proyecto</h2><p>Sueltas el Word o el PDF que te manda el centro, aunque no lo haya hecho con Formacep, y obtienes:</p>${li(["Los <b>puntos fuertes</b>, para empezar por lo bueno", "Cada <b>apartado de la norma</b>: bien, mejorable o falta, con un comentario", "Los <b>cambios que más lo mejorarían</b>, por orden", "Un <b>borrador de respuesta</b> amable para el centro", "El <b>informe en Word</b>, por si quieres guardarlo"])}<p style="margin-top:14px"><button class="b pr" data-ase="revisar">Revisar un proyecto</button></p></div>
  <div class="c"><h2>Actualizar la normativa</h2><p>Una vez al año, cuando salgan las instrucciones nuevas. Sueltas el PDF y la app te enseña:</p>${li(["<b>Qué ha cambiado</b>: plazos, horas, participantes, apartados y requisitos", "Si cada dato <b>está de verdad en el PDF</b>, y en qué página", "Lo que conviene <b>mirar a mano</b>, señalado en amarillo o en rojo"])}<p style="margin-top:10px">Al guardarla, los avisos, el calendario y los apartados de los proyectos cambian solos.</p><p class="mu pq">Ahora se usan las del curso ${esc(n.curso)} en Formación en Centro y las del ${esc(g.curso)} en Grupos de Trabajo.</p><p style="margin-top:14px"><button class="b pr" data-ase="norma">Ver la normativa</button></p></div></div>
  <div class="c" style="margin-top:18px"><h2>Cómo se usa</h2><p>Las dos ayudas funcionan igual, con tu Gemini de siempre:</p><div class="g3"><div><h3>1. Suelta el archivo</h3><p class="mu">La app saca el texto y prepara el encargo.</p></div><div><h3>2. Llévalo a Gemini</h3><p class="mu">Copias el encargo, lo pegas en un chat nuevo y copias la respuesta.</p></div><div><h3>3. Tráelo aquí</h3><p class="mu">Pegas la respuesta y la app la ordena.</p></div></div></div>
@@ -314,6 +320,7 @@ function recupera(j) {
 }
 const mezcla = (p, txt) => { const r = IA.leer(txt), o = IA.normaliza(r.o); p.ia = {...(p.ia || {}), ...o}; return r.cortado; };
 const A = {
+ video(b) { const f = document.createElement("iframe"); f.src = `https://www.youtube-nocookie.com/embed/${VIDEO}?autoplay=1&rel=0&start=${+b.dataset.s || 0}`; f.title = "Vídeo: cómo se usa Formacep"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin"; b.replaceWith(f); f.focus(); },
  empezar() { const n = nuevo(); S.p[n.id] = n; S.act = n.id; quiz = {}; guarda(); ir("crear", 1); },
  ejemplo(b) { const e = JSON.parse(JSON.stringify(window.EJEMPLOS[b.dataset.m])), n = {...nuevo(e.modalidad), ...e}; n.titulo = e.titulo; S.p[n.id] = n; S.act = n.id; guarda(); ir("crear", 5); toast("Es un ejemplo: cámbialo sin miedo."); },
  abrir(b) { S.act = b.dataset.id; V.acta = null; guarda(); const p = P(); ir("crear", p.ia ? 5 : p.modalidad ? 2 : 1); },
